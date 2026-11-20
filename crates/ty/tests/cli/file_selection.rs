@@ -3,7 +3,7 @@ use insta_cmd::assert_cmd_snapshot;
 use crate::CliTest;
 
 #[test]
-fn exclude_scripts_only_applies_to_implicitly_discovered_files() -> anyhow::Result<()> {
+fn exclude_scripts() -> anyhow::Result<()> {
     let case = CliTest::with_files([
         ("main.py", "value: int = 'project'"),
         (
@@ -86,6 +86,52 @@ fn exclude_scripts_only_applies_to_implicitly_discovered_files() -> anyhow::Resu
 
     ----- stderr -----
     "#);
+
+    Ok(())
+}
+
+#[test]
+fn force_exclude_scripts() -> anyhow::Result<()> {
+    let case = CliTest::with_files([
+        ("main.py", "missing_main"),
+        (
+            "script.py",
+            r"
+            # /// script
+            # dependencies = []
+            # ///
+            missing_script
+            ",
+        ),
+    ])?;
+
+    let mut command = case.command();
+    command
+        .env("TY_OUTPUT_FORMAT", "concise")
+        .args(["--force-exclude", "main.py", "script.py"]);
+
+    assert_cmd_snapshot!(command, @"
+    success: false
+    exit_code: 1
+    ----- stdout -----
+    main.py:1:1: error[unresolved-reference] Name `missing_main` used when not defined
+    script.py:5:1: error[unresolved-reference] Name `missing_script` used when not defined
+    Found 2 diagnostics
+
+    ----- stderr -----
+    ");
+
+    case.write_file("ty.toml", "[src]\nexclude-scripts = true\n")?;
+
+    assert_cmd_snapshot!(command, @"
+    success: false
+    exit_code: 1
+    ----- stdout -----
+    main.py:1:1: error[unresolved-reference] Name `missing_main` used when not defined
+    Found 1 diagnostic
+
+    ----- stderr -----
+    ");
 
     Ok(())
 }

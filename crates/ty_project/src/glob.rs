@@ -115,8 +115,8 @@ pub(crate) enum GlobFilterCheckMode {
     /// for each path during the traversal.
     TopDown,
 
-    /// A walk root checked with `--force-exclude`. We know it's a check path,
-    /// but the walk hasn't visited its ancestors to check for exclusions.
+    /// The walk starts at this check path. With `--force-exclude`, we also
+    /// check its ancestors for exclusions.
     WalkRoot,
 
     /// An adhoc test if a single file or directory is included.
@@ -147,14 +147,24 @@ impl IncludeResult {
     pub fn is_included(self) -> bool {
         matches!(self, Self::Included { .. })
     }
+}
 
+pub(crate) struct FileMatch {
+    pub(crate) inclusion: IncludeResult,
+    /// Whether the file itself was passed on the command line. A literal `src.include`
+    /// match also admits extensionless files, but can't override `src.exclude-scripts`.
+    pub(crate) is_explicit: bool,
+}
+
+impl FileMatch {
     /// Returns `true` if an included file should be indexed.
-    pub(crate) fn should_index_file(self, system: &dyn System, path: &SystemPath) -> bool {
-        let Self::Included { literal_match } = self else {
+    pub(crate) fn should_index_file(&self, system: &dyn System, path: &SystemPath) -> bool {
+        let IncludeResult::Included { literal_match } = self.inclusion else {
             return false;
         };
 
-        literal_match == Some(true)
+        self.is_explicit
+            || literal_match == Some(true)
             || path
                 .extension()
                 .and_then(PySourceType::try_from_extension)
