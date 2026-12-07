@@ -343,13 +343,8 @@ source model name followed by `_set`. The `related_name` parameter overrides thi
 
 ```py
 def _(author: Author):
-    # TODO: Should not be an error, and the type should be `QuerySet[Book]`.
-    # error: [missing-attribute]
-    reveal_type(author.book_set.all())  # revealed: Unknown
-
-    # TODO: Should not be an error, and the type should be `QuerySet[Book]`.
-    # error: [missing-attribute]
-    reveal_type(author.edited_books.all())  # revealed: Unknown
+    reveal_type(author.book_set.all())  # revealed: QuerySet[Book, Book]
+    reveal_type(author.edited_books.all())  # revealed: QuerySet[Book, Book]
 ```
 
 Setting `related_name="+"` disables the reverse accessor:
@@ -404,6 +399,9 @@ def _(review: Review):
 
 ## Reverse relations
 
+ty looks for related models in the same module and in first-party `models.py` files and `models`
+packages, including models imported there. It does not evaluate `INSTALLED_APPS`.
+
 ### Other model is in the same module
 
 Django adds a `book_set` manager to each `Author` instance for the books that reference it.
@@ -437,10 +435,10 @@ Django does not add a `movie_set` accessor because `Movie` has no relation to `A
 from .models import Author
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.book_set` and `QuerySet[Book]` for `books.all()`.
-    books = author.book_set  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    reveal_type(Author.book_set)  # revealed: ReverseManyToOneDescriptor[Book, QuerySet[Book, Book]]
+    books = author.book_set
+    reveal_type(books)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 
 def _(author: Author):
     author.movie_set  # error: [missing-attribute]
@@ -489,10 +487,9 @@ class Book(models.Model):
 from .models import Author
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.book_set` and `QuerySet[Book]` for `books.all()`.
-    books = author.book_set  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    books = author.book_set
+    reveal_type(books)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 ```
 
 ### Model not re-exported by the `models` package
@@ -539,10 +536,9 @@ class Book(models.Model):
 from .models import Author
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.book_set` and `QuerySet[Book]` for `books.all()`.
-    books = author.book_set  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    books = author.book_set
+    reveal_type(books)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 ```
 
 ### Models defined outside the `models` module
@@ -588,10 +584,9 @@ class Book(models.Model):
 from .models import Author
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.book_set` and `QuerySet[Book]` for `books.all()`.
-    books = author.book_set  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    books = author.book_set
+    reveal_type(books)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 ```
 
 ### Other model is in a different app
@@ -637,10 +632,9 @@ class Book(models.Model):
 from .models import Author
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.book_set` and `QuerySet[Book]` for `books.all()`.
-    books = author.book_set  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    books = author.book_set
+    reveal_type(books)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 ```
 
 ### Reverse relations from multiple apps
@@ -702,13 +696,8 @@ class Article(models.Model):
 from .models import Author
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.book_set`.
-    # error: [missing-attribute]
-    reveal_type(author.book_set)  # revealed: Unknown
-
-    # TODO: Infer `RelatedManager[Article]` for `author.article_set`.
-    # error: [missing-attribute]
-    reveal_type(author.article_set)  # revealed: Unknown
+    reveal_type(author.book_set)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(author.article_set)  # revealed: RelatedManager[Article, QuerySet[Article, Article]]
 ```
 
 ### String reference
@@ -752,10 +741,9 @@ class Book(models.Model):
 from .models import Author
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.book_set` and `QuerySet[Book]` for `books.all()`.
-    books = author.book_set  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    books = author.book_set
+    reveal_type(books)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 ```
 
 ### Custom reverse accessor with `related_name`
@@ -800,10 +788,9 @@ class Book(models.Model):
 from .models import Author
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.books` and `QuerySet[Book]` for `books.all()`.
-    books = author.books  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    books = author.books
+    reveal_type(books)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 
     author.book_set  # error: [missing-attribute]
 ```
@@ -842,10 +829,9 @@ class Category(models.Model):
     parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True)
 
 def _(category: Category):
-    # TODO: Infer `RelatedManager[Category]` for `children` and `QuerySet[Category]` for `children.all()`.
-    children = category.category_set  # error: [missing-attribute]
-    reveal_type(children)  # revealed: Unknown
-    reveal_type(children.all())  # revealed: Unknown
+    children = category.category_set
+    reveal_type(children)  # revealed: RelatedManager[Category, QuerySet[Category, Category]]
+    reveal_type(children.all())  # revealed: QuerySet[Category, Category]
 ```
 
 ### Foreign key inherited from an abstract model
@@ -871,10 +857,9 @@ class Book(Publication):
     pass
 
 def _(author: Author):
-    # TODO: Infer `RelatedManager[Book]` for `author.book_set` and `QuerySet[Book]` for `books.all()`.
-    books = author.book_set  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    books = author.book_set
+    reveal_type(books)  # revealed: RelatedManager[Book, QuerySet[Book, Book]]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 
     author.publication_set  # error: [missing-attribute]
 ```
@@ -896,9 +881,7 @@ class Profile(models.Model):
     author = models.OneToOneField(Author, on_delete=models.CASCADE)
 
 def _(author: Author):
-    # TODO: Infer `Profile` for `author.profile`.
-    # error: [missing-attribute]
-    reveal_type(author.profile)  # revealed: Unknown
+    reveal_type(author.profile)  # revealed: Profile
 
     author.profile_set  # error: [missing-attribute]
 ```
@@ -920,10 +903,9 @@ class Book(models.Model):
     authors = models.ManyToManyField(Author)
 
 def _(author: Author):
-    # TODO: Infer a `ManyRelatedManager` for `author.book_set` and `QuerySet[Book]` for `books.all()`.
-    books = author.book_set  # error: [missing-attribute]
-    reveal_type(books)  # revealed: Unknown
-    reveal_type(books.all())  # revealed: Unknown
+    books = author.book_set
+    reveal_type(books)  # revealed: ManyRelatedManager[Book, Model]
+    reveal_type(books.all())  # revealed: QuerySet[Book, Book]
 ```
 
 ## Choices
@@ -1188,6 +1170,8 @@ def _(article: NewsArticle):
     static_assert(has_member(article, "get_next_by_published"))
     static_assert(has_member(article, "get_previous_by_published"))
 
+    static_assert(has_member(article.author, "article_set"))
+    static_assert(has_member(Author, "article_set"))
     static_assert(has_member(Article, "get_state_display"))
     static_assert(has_member(NewsArticle, "author_id"))
 

@@ -25,7 +25,6 @@ use crate::{
         },
         class::CodeGeneratorKind,
         context::InferContext,
-        dedicated::django,
         diagnostic::{
             INCOMPATIBLE_ATTRIBUTE_OVERRIDE, INCOMPATIBLE_MUTABLE_OVERRIDE,
             INCOMPATIBLE_PROPERTY_OVERRIDE,
@@ -475,7 +474,7 @@ fn attribute_violation<'db>(
         && receiver
             .nominal_class(db, env)
             .and_then(|class| class.static_class_literal(db))
-            .is_some_and(|class| django::is_model(db, class))
+            .is_some_and(|class| class.is_django_model(db))
     {
         return None;
     }
