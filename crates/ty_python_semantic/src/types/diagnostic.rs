@@ -219,6 +219,7 @@ pub(crate) fn register_lints(registry: &mut LintRegistryBuilder) {
     registry.register_lint(&UNSUPPORTED_DYNAMIC_BASE);
     registry.register_lint(&UNSUPPORTED_OPERATOR);
     registry.register_lint(&UNUSED_AWAITABLE);
+    registry.register_lint(&UNUSED_CALL_RESULT);
     registry.register_lint(&ZERO_STEPSIZE_IN_SLICE);
     registry.register_lint(&STATIC_ASSERT_ERROR);
     registry.register_lint(&INVALID_ATTRIBUTE_ACCESS);
@@ -1452,6 +1453,15 @@ declare_lint! {
         summary: "detects awaitable objects that are used as expression statements without being awaited",
         status: LintStatus::stable("0.0.21"),
         default_level: Level::Warn,
+    }
+}
+
+declare_lint! {
+    #[doc = include_str!("../../resources/lint_docs/unused-call-result.md")]
+    pub(crate) static UNUSED_CALL_RESULT = {
+        summary: "detects calls whose return values are discarded",
+        status: LintStatus::stable("1.2.1"),
+        default_level: Level::Ignore,
     }
 }
 
